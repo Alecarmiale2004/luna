@@ -68,6 +68,7 @@ export {
   Languages,
   GraduationCap,
   ListChecks,
+  CircleHelp,
 } from 'lucide-preact'
 
 // Figura che corre (Lucide non ce l'ha): disegnata sulla stessa griglia 24×24, stesso tratto.

@@ -1,7 +1,14 @@
-// Modalità guidata a schermo intero: un passo alla volta, sfondo nero, testo enorme
-// (si legge con il telefono a terra a 1–2 metri). Verde = "Fatto / subito", arancione = PAUSA.
+// Allenamento guidato (metodo 4044), con l'aspetto di sempre dell'app: un passo alla volta.
+// Ogni schermata dice cosa fare ADESSO e cosa viene DOPO: "subito, senza pausa" (verde)
+// oppure "pausa" (arancione). Le pause sono schermate a parte con l'anello che si svuota.
 // La logica (sequenza, pause, dove sono arrivato) è in db/guida.js.
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { createPortal } from 'preact/compat'
+import { Anello } from '../components/Anello.jsx'
+import { Foglio } from '../components/Foglio.jsx'
+import { Card } from '../components/Card.jsx'
+import { Sezione } from '../components/Lista.jsx'
+import { X, ChevronLeft, Info, Pause, Play, Trophy, CircleHelp } from '../components/icone.js'
 import { useDati } from '../db/dati.js'
 import { useSegnale } from '../lib/segnale.js'
 import {
@@ -30,10 +37,13 @@ import './guida.css'
 
 const CONSIGLIO = 'Se sei troppo stanco, fermati qualche secondo: meglio un movimento fatto bene che veloce.'
 
+/** Dimensione dell'anello, più piccola sugli schermi bassi */
+const dimensioneAnello = (massima) => Math.round(Math.min(massima, window.innerWidth * 0.6, window.innerHeight * 0.3))
+
 export function Guida() {
   const id = useSegnale(guidaAperta)
   if (!id) return null
-  return <GuidaAperta id={id} />
+  return createPortal(<GuidaAperta id={id} />, document.body)
 }
 
 function GuidaAperta({ id }) {
@@ -41,9 +51,9 @@ function GuidaAperta({ id }) {
   const finita = useSegnale(guidaFinita)
   const s = sedute.find((x) => x.id === id)
   const adesso = useAdesso(200)
-  const [pannello, setPannello] = useState(null) // "info" | "regole"
+  const [foglio, setFoglio] = useState(null) // "tecnica" | "regole"
 
-  // Schermo sempre acceso (il blocco si perde quando l'app va in background: lo richiedo al ritorno)
+  // Schermo sempre acceso (iOS lo rilascia quando l'app va in background: lo richiedo al ritorno)
   useEffect(() => {
     schermoAcceso(true)
     const torna = () => document.visibilityState === 'visible' && schermoAcceso(true)
@@ -79,70 +89,114 @@ function GuidaAperta({ id }) {
   if (!s || !g || !p) return null
 
   const prossimo = passi[g.passo + 1]
-  const totale = secondiGuida(s, adesso)
   const tocca = (fn) => () => {
     sbloccaAudio()
     vibra()
     fn()
   }
+  const inPausa = p.tipo === 'pausa'
 
   return (
-    <div class="guida" role="dialog" aria-label="Allenamento guidato">
-      <header class="guida-testa">
-        <div class="guida-testa-riga">
-          <button class="guida-tondo" aria-label="Chiudi" onClick={chiudiGuida}>
-            ✕
+    <div class={`guidato guida-app ${inPausa ? 'tint-oggi' : 'tint-allenamento'}`} role="dialog" aria-modal="true" aria-label="Allenamento">
+      <div class="guidato-barra">
+        <span class="guidato-sinistra">
+          <button class="pulsante-tondo" aria-label="Chiudi" onClick={chiudiGuida}>
+            <X size={16} strokeWidth={2.8} />
           </button>
-          <span class="guida-totale num" aria-label="Tempo totale">
-            {mmss(totale)}
-          </span>
-          <button class="guida-tondo" aria-label="Come funziona" onClick={() => setPannello('regole')}>
-            ?
-          </button>
-        </div>
-        <div class="guida-barra" aria-label={`Passo ${g.passo + 1} di ${passi.length}`}>
-          <span style={{ width: `${(g.passo / passi.length) * 100}%` }} />
-        </div>
-        <p class="guida-passo num">
+          {g.passo > 0 && (
+            <button class="indietro" aria-label="Passo precedente" onClick={tocca(() => indietro(s.id))}>
+              <ChevronLeft size={20} strokeWidth={2.6} />
+              Indietro
+            </button>
+          )}
+        </span>
+        <div class="centro" />
+        <span class="tempo num">{mmss(secondiGuida(s, adesso))}</span>
+      </div>
+      <div class="avanzamento" aria-label={`Passo ${g.passo + 1} di ${passi.length}`}>
+        <span style={{ width: `${(g.passo / passi.length) * 100}%` }} />
+      </div>
+      <p class="guida-contatore">
+        <span>
+          {s.allenamento === 'O' ? 'Opzionale' : s.allenamento} · {nomeAllenamentoIt(s.allenamento)}
+        </span>
+        <span class="num">
           Passo {g.passo + 1} di {passi.length}
-        </p>
-      </header>
+        </span>
+      </p>
 
-      {p.tipo === 'pausa' ? (
-        <Pausa p={p} prossimo={prossimo} restante={restante} onAggiungi={tocca(() => aggiungi15(s.id))} onSalta={tocca(() => avanza(s.id))} />
+      {inPausa ? (
+        <PassoPausa p={p} prossimo={prossimo} restante={restante} />
       ) : (
-        <Esercizio
-          p={p}
-          prossimo={prossimo}
-          restante={restante}
-          onInfo={() => setPannello('info')}
-          onFatto={tocca(() => avanza(s.id))}
-          onRicomincia={tocca(() => ricominciaPasso(s.id))}
-        />
+        <PassoEsercizio p={p} restante={restante} onTecnica={() => setFoglio('tecnica')} onRicomincia={tocca(() => ricominciaPasso(s.id))} />
       )}
 
-      <footer class="guida-piede">
-        <button class="guida-secondario" disabled={g.passo === 0} onClick={tocca(() => indietro(s.id))}>
-          ‹ Indietro
-        </button>
-        <button class="guida-secondario" onClick={tocca(() => pausaExtra(s.id, true))}>
-          ⏸ Pausa extra
-        </button>
-      </footer>
+      <div class="guidato-piede">
+        {inPausa ? (
+          <div class="riga-azioni">
+            <button class="pulsante grigio grande" onClick={tocca(() => aggiungi15(s.id))}>
+              +15 s
+            </button>
+            <button class="pulsante pieno grande" onClick={tocca(() => avanza(s.id))}>
+              Salta pausa
+            </button>
+          </div>
+        ) : (
+          <>
+            <Dopo prossimo={prossimo} />
+            <button class="pulsante pieno grande guida-fatto" onClick={tocca(() => avanza(s.id))}>
+              Fatto ✓
+            </button>
+          </>
+        )}
+        <div class="guidato-collegamenti">
+          <button class="collegamento" onClick={tocca(() => pausaExtra(s.id, true))}>
+            <Pause size={14} fill="currentColor" /> Pausa extra
+          </button>
+          <button class="collegamento" onClick={() => setFoglio('regole')}>
+            <CircleHelp size={15} /> Come funziona
+          </button>
+        </div>
+      </div>
 
       {g.pausaDa && (
-        <button class="guida-ferma" onClick={tocca(() => pausaExtra(s.id, false))}>
-          <span class="guida-ferma-titolo">IN PAUSA</span>
-          <span class="guida-ferma-testo">Riposa quanto ti serve. Il tempo è fermo.</span>
-          <span class="guida-fatto">▶︎ Continua</span>
-        </button>
+        <div class="guida-ferma tint-oggi">
+          <span class="tipo-icona">
+            <Pause size={28} fill="currentColor" />
+          </span>
+          <p class="t-title1">In pausa</p>
+          <p class="t-body c-label-2">Riposa quanto ti serve: il tempo è fermo.</p>
+          <button class="pulsante pieno grande" style={{ marginTop: 24 }} onClick={tocca(() => pausaExtra(s.id, false))}>
+            <Play size={22} fill="currentColor" /> Continua
+          </button>
+        </div>
       )}
 
-      {pannello && (
-        <Pannello onChiudi={() => setPannello(null)} titolo={pannello === 'info' ? p.nome : 'Come funziona'}>
-          {pannello === 'info' ? <Tecnica p={p} /> : <ComeFunziona settimana={s.settimana} giri={s.giri[0]} recupero={s.recupero} />}
-        </Pannello>
-      )}
+      <Foglio aperto={foglio === 'tecnica'} onChiudi={() => setFoglio(null)} titolo={p.nome}>
+        <div class="tint-allenamento">
+          <Sezione titolo="Tecnica">
+            <Card>
+              {tecnicaIt(p).map((t, i) => (
+                <p key={i} class="t-body" style={{ marginTop: i ? 10 : 0 }}>
+                  {t}
+                </p>
+              ))}
+              {p.id && (
+                <p class="t-subheadline c-label-2" style={{ marginTop: 12 }}>
+                  Ogni ripetizione: 2–3 secondi giù, 1 secondo su.
+                </p>
+              )}
+            </Card>
+          </Sezione>
+        </div>
+      </Foglio>
+      <Foglio aperto={foglio === 'regole'} onChiudi={() => setFoglio(null)} titolo="Come funziona">
+        <div class="sezione">
+          <Card class="t-body">
+            <ComeFunziona settimana={s.settimana} giri={s.giri[0]} recupero={s.recupero} />
+          </Card>
+        </div>
+      </Foglio>
     </div>
   )
 }
@@ -151,89 +205,89 @@ function GuidaAperta({ id }) {
 // Un esercizio
 // ---------------------------------------------------------------------------
 
-function Esercizio({ p, prossimo, restante, onInfo, onFatto, onRicomincia }) {
+function PassoEsercizio({ p, restante, onTecnica, onRicomincia }) {
   const aTempo = restante !== null
   return (
-    <main class="guida-corpo">
-      <p class="guida-parte">{p.parte}</p>
+    <div class="guidato-corpo guida-corpo">
+      <span class="guidato-blocco">{p.parte}</span>
       <h1 class="guida-nome">{p.nome}</h1>
-      {aTempo ? (
-        <p class="guida-conto num" role="timer">
-          {mmss(Math.min(restante, p.secondi))}
-        </p>
-      ) : (
-        <p class="guida-quanto">{p.quanto}</p>
-      )}
       {p.lato && <p class="guida-lato">{p.lato}</p>}
-      <div class="guida-info-riga">
-        {(tecnicaIt(p).length > 0 || p.id) && (
-          <button class="guida-info" onClick={onInfo}>
-            ⓘ Tecnica
-          </button>
-        )}
-        {p.kg && <span class="guida-kg">{p.kg} kg</span>}
-        {aTempo && (
-          <button class="guida-info" onClick={onRicomincia}>
-            ↺ Ricomincia
-          </button>
-        )}
-      </div>
-      {p.consiglio && <p class="guida-consiglio">{CONSIGLIO}</p>}
 
-      <div class="guida-fondo">
-        <Prossimo prossimo={prossimo} />
-        <button class="guida-fatto" onClick={onFatto}>
-          Fatto ✓
-        </button>
+      <div class="guidato-azione">
+        {aTempo ? (
+          <button class="anello-tocco" onClick={onRicomincia} aria-label="Ricomincia il tempo">
+            <Anello valore={Math.max(0, restante) / p.secondi} dimensione={dimensioneAnello(210)} spessore={16} etichetta={`${Math.ceil(restante)} secondi`}>
+              <span class="anello-testi">
+                <span class="timer-testo num">{mmss(Math.min(restante, p.secondi))}</span>
+                <span class="timer-sotto">tocca per ricominciare</span>
+              </span>
+            </Anello>
+          </button>
+        ) : (
+          <>
+            <p class="contatore-valore num">{parseInt(p.quanto, 10)}</p>
+            <p class="guidato-obiettivo">ripetizioni{p.kg ? ` · ${p.kg} kg` : ''}</p>
+          </>
+        )}
+        {(p.id || p.nota) && (
+          <button class="pulsante piccolo grigio" onClick={onTecnica}>
+            <Info size={18} /> Tecnica
+          </button>
+        )}
       </div>
-    </main>
+
+      {p.consiglio && (
+        <Card class="guida-consiglio">
+          <p class="t-subheadline c-label-2">{CONSIGLIO}</p>
+        </Card>
+      )}
+    </div>
   )
 }
 
-function Prossimo({ prossimo }) {
-  if (!prossimo) return <p class="guida-poi fine">🏁 Poi: fine allenamento</p>
-  if (prossimo.tipo === 'pausa') return <p class="guida-poi pausa">⏸️ Poi: PAUSA {testoSecondi(prossimo.secondi)}</p>
+/** Cosa viene dopo: verde = subito, arancione = pausa */
+function Dopo({ prossimo }) {
+  if (!prossimo) return <p class="guida-dopo">🏁 Dopo: fine allenamento</p>
+  if (prossimo.tipo === 'pausa')
+    return (
+      <p class="guida-dopo pausa">
+        ⏸ Dopo: <strong>PAUSA {testoSecondi(prossimo.secondi)}</strong>
+      </p>
+    )
   return (
-    <p class="guida-poi subito">
-      ➡️ Subito dopo, SENZA pausa: <strong>{nomeBreve(prossimo)}</strong>
+    <p class="guida-dopo subito">
+      ➜ Dopo: <strong>SUBITO, senza pausa</strong> · {nomeBreve(prossimo)}
     </p>
   )
 }
 
-const nomeBreve = (p) => (p.lato ? `${p.nome} · ${p.lato}` : p.nome)
+const nomeBreve = (p) => (p.lato ? `${p.nome} (${p.lato.toLowerCase()})` : p.nome)
 
 // ---------------------------------------------------------------------------
 // Una pausa
 // ---------------------------------------------------------------------------
 
-function Pausa({ p, prossimo, restante, onAggiungi, onSalta }) {
-  const frazione = Math.max(0, Math.min(1, restante / p.secondi))
+function PassoPausa({ p, prossimo, restante }) {
   return (
-    <main class="guida-corpo pausa">
-      <p class="guida-pausa-titolo">⏸️ PAUSA</p>
-      <p class="guida-conto num" role="timer">
-        {mmss(Math.min(restante, p.secondi))}
-      </p>
-      <div class="guida-barra pausa">
-        <span style={{ width: `${frazione * 100}%` }} />
+    <div class="guidato-corpo">
+      <div class="recupero">
+        <p class="t-title1 guida-pausa-titolo">Pausa</p>
+        <Anello valore={Math.max(0, restante) / p.secondi} dimensione={dimensioneAnello(240)} spessore={18} etichetta={`${Math.ceil(restante)} secondi di pausa`}>
+          <span class="anello-testi">
+            <span class="timer-testo num">{mmss(Math.min(restante, p.secondi))}</span>
+            <span class="timer-sotto">{testoSecondi(p.secondi)}</span>
+          </span>
+        </Anello>
+        {p.nota && <p class="t-headline">{p.nota}</p>}
+        {prossimo && (
+          <p class="t-body c-label-2">
+            Prossimo: <strong class="c-label">{nomeBreve(prossimo)}</strong>
+            <br />
+            {prossimo.parte}
+          </p>
+        )}
       </div>
-      {p.nota && <p class="guida-nota">{p.nota}</p>}
-      {prossimo && (
-        <p class="guida-prossimo">
-          Prossimo: {prossimo.parte.replace(/^(Coppia \d|Circuito) · /, '')} · {nomeBreve(prossimo)}
-        </p>
-      )}
-      <div class="guida-fondo">
-        <div class="guida-due">
-          <button class="guida-pulsante" onClick={onAggiungi}>
-            +15 s
-          </button>
-          <button class="guida-pulsante arancione" onClick={onSalta}>
-            Salta pausa
-          </button>
-        </div>
-      </div>
-    </main>
+    </div>
   )
 }
 
@@ -243,57 +297,37 @@ function Pausa({ p, prossimo, restante, onAggiungi, onSalta }) {
 
 function Fine({ finita }) {
   return (
-    <div class="guida" role="dialog" aria-label="Allenamento completato">
-      <main class="guida-corpo fine">
-        <p class="guida-emoji" aria-hidden="true">
-          💪
-        </p>
-        <h1 class="guida-nome">Allenamento completato</h1>
-        <p class="guida-quanto num">{Math.max(1, Math.round(finita.secondi / 60))} min</p>
-        <p class="guida-prossimo">
-          Prossimo allenamento: {finita.prossimo} – {nomeAllenamentoIt(finita.prossimo)}
-        </p>
+    <div class="guidato guida-app tint-allenamento" role="dialog" aria-modal="true" aria-label="Allenamento completato">
+      <div class="guidato-corpo">
+        <div style={{ textAlign: 'center', marginTop: 40 }}>
+          <span class="tipo-icona" style={{ margin: '0 auto 12px' }}>
+            <Trophy size={28} />
+          </span>
+          <p class="t-title1">Allenamento completato 💪</p>
+          <p class="t-subheadline c-label-2">{nomeAllenamentoIt(finita.lettera)}</p>
+        </div>
+        <div class="riepilogo-numeri" style={{ gridTemplateColumns: '1fr 1fr' }}>
+          <div>
+            <span class="num">{Math.max(1, Math.round(finita.secondi / 60))}</span>
+            <span>minuti</span>
+          </div>
+          <div>
+            <span class="num">{finita.prossimo}</span>
+            <span>prossimo: {nomeAllenamentoIt(finita.prossimo)}</span>
+          </div>
+        </div>
         {finita.messaggi.map((m) => (
-          <p key={m.esercizio} class="guida-consiglio">
+          <p key={m.esercizio} class="t-subheadline c-label-2" style={{ textAlign: 'center' }}>
             {m.testo}
           </p>
         ))}
-        <div class="guida-fondo">
-          <button class="guida-fatto" onClick={chiudiGuida}>
-            Chiudi
-          </button>
-        </div>
-      </main>
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Pannelli: tecnica e "Come funziona"
-// ---------------------------------------------------------------------------
-
-function Pannello({ titolo, onChiudi, children }) {
-  return (
-    <div class="guida-pannello" role="dialog" aria-label={titolo}>
-      <div class="guida-pannello-testa">
-        <h2>{titolo}</h2>
-        <button class="guida-tondo" aria-label="Chiudi" onClick={onChiudi}>
-          ✕
+      </div>
+      <div class="guidato-piede">
+        <button class="pulsante pieno grande" onClick={chiudiGuida}>
+          Fine
         </button>
       </div>
-      <div class="guida-pannello-corpo">{children}</div>
     </div>
-  )
-}
-
-function Tecnica({ p }) {
-  return (
-    <>
-      {tecnicaIt(p).map((t, i) => (
-        <p key={i}>{t}</p>
-      ))}
-      {p.id && <p class="c-tenue">Ogni ripetizione: 2–3 secondi giù, 1 secondo su.</p>}
-    </>
   )
 }
 
