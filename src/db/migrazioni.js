@@ -13,7 +13,9 @@
 import PROGRAMMA from '../data/programma.json'
 import ESERCIZI from '../data/esercizi.json'
 
-export const VERSIONE_DATI = 7
+import { BLOCCHI_MATTINA, BLOCCHI_MATTINA_VECCHI } from '../config.js'
+
+export const VERSIONE_DATI = 8
 
 // Cibi esclusi predefiniti della versione italiana → inglese (migrazione 2)
 const ESCLUSI_IN_INGLESE = {
@@ -192,6 +194,18 @@ export const MIGRAZIONI = {
     dati.sedute = (dati.sedute || [])
       .filter((s) => s.tipo === 'kb' || s.stato !== 'in-corso' || (s.registrazioni || []).some((r) => !r.saltato))
       .map((s) => (s.tipo !== 'kb' && s.stato === 'in-corso' ? { ...s, stato: 'fatta', fine: s.ultimaAttivita || s.inizio, recuperoFine: null, timer: null } : s))
+    return dati
+  },
+
+  // 8 — Nuova mattina (versione 3.1.0, 3/12/2026): 08:00 sveglia, 08:30 inglese, 10:45 allenamento,
+  // 11:30 doccia, 12:00 pranzo. I blocchi della mattina di prima vengono sostituiti; quelli
+  // aggiunti da me e quelli del pomeriggio/sera restano come sono.
+  8: (dati) => {
+    dati.impostazioni = (dati.impostazioni || []).map((i) =>
+      Array.isArray(i.blocchi)
+        ? { ...i, blocchi: [...BLOCCHI_MATTINA, ...i.blocchi.filter((b) => !BLOCCHI_MATTINA_VECCHI.includes(b.id) && !BLOCCHI_MATTINA.some((m) => m.id === b.id))] }
+        : i,
+    )
     return dati
   },
 }

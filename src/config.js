@@ -13,15 +13,22 @@ const SERA = (fine) => ({ inizio: '16:00', fine })
 // quando: "sempre" | "lavoro" (solo nei giorni di lavoro) | "libero" (solo nei giorni liberi)
 // azione: collega il blocco a una sezione (lettura, allenamento, inglese); il blocco del lavoro
 // non è qui: lo aggiunge l'app dagli orari di lavoro del giorno.
+// Mattina dal 3/12/2026: 08:00 sveglia e colazione → 08:30–10:30 inglese → 10:45 allenamento
+// → 11:30 doccia → 12:00 pranzo; ricerca lavoro e lettura nel primo pomeriggio.
+export const BLOCCHI_MATTINA = [
+  { id: 'sveglia', ora: '08:00', nome: 'Wake up and breakfast', nota: 'Eggs, toast, Actimel and your pills', quando: 'sempre' },
+  { id: 'inglese', ora: '08:30', nome: 'English · IELTS', nota: 'Until 10:30', quando: 'sempre', azione: 'inglese' },
+  { id: 'allenamento', ora: '10:45', nome: 'Training', quando: 'sempre', azione: 'allenamento' },
+  { id: 'doccia-mattina', ora: '11:30', nome: 'Shower', quando: 'sempre' },
+  { id: 'pranzo', ora: '12:00', nome: 'Lunch', nota: 'With protein: chicken, eggs or fish', quando: 'sempre' },
+  { id: 'cerca-lavoro', ora: '13:00', nome: 'Job search', quando: 'sempre' },
+  { id: 'lettura', ora: '14:15', nome: 'Read', quando: 'sempre', azione: 'lettura' },
+]
+/** Blocchi della mattina di prima: la migrazione 8 li sostituisce con BLOCCHI_MATTINA */
+export const BLOCCHI_MATTINA_VECCHI = ['sveglia', 'colazione', 'organizza', 'cerca-lavoro', 'lettura', 'allenamento', 'pranzo', 'inglese']
+
 export const BLOCCHI_PREDEFINITI = [
-  { id: 'sveglia', ora: '07:00', nome: 'Wake up', quando: 'sempre' },
-  { id: 'colazione', ora: '07:30', nome: 'Breakfast', nota: 'Eggs, toast, Actimel and your pills', quando: 'sempre' },
-  { id: 'organizza', ora: '08:00', nome: 'Plan the day', quando: 'sempre' },
-  { id: 'cerca-lavoro', ora: '08:30', nome: 'Job search', quando: 'sempre' },
-  { id: 'lettura', ora: '10:00', nome: 'Read', quando: 'sempre', azione: 'lettura' },
-  { id: 'allenamento', ora: '10:30', nome: 'Training', quando: 'sempre', azione: 'allenamento' },
-  { id: 'pranzo', ora: '11:30', nome: 'Lunch', nota: 'Chicken, vegetables and rice', quando: 'sempre' },
-  { id: 'inglese', ora: '13:00', nome: 'English · IELTS', quando: 'sempre', azione: 'inglese' },
+  ...BLOCCHI_MATTINA,
   { id: 'prima-lavoro', ora: '15:00', nome: 'Eat and get ready for work', nota: 'A tuna or ham sandwich and a banana', quando: 'lavoro' },
   { id: 'merenda', ora: '15:00', nome: 'Afternoon snack', nota: 'A banana', quando: 'libero' },
   { id: 'cena-libero', ora: '19:30', nome: 'Dinner', nota: 'Pasta or chicken, with vegetables', quando: 'libero' },
