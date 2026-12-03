@@ -32,6 +32,22 @@ export function bip() {
   })
 }
 
+/** Un bip breve (avviso: mancano 3 secondi) */
+export function bipBreve() {
+  vibra()
+  if (!contesto) return
+  const t = contesto.currentTime
+  const osc = contesto.createOscillator()
+  const vol = contesto.createGain()
+  osc.frequency.value = 660
+  vol.gain.setValueAtTime(0.0001, t)
+  vol.gain.exponentialRampToValueAtTime(0.3, t + 0.01)
+  vol.gain.exponentialRampToValueAtTime(0.0001, t + 0.12)
+  osc.connect(vol).connect(contesto.destination)
+  osc.start(t)
+  osc.stop(t + 0.13)
+}
+
 let blocco = null
 
 /** Tiene lo schermo acceso (se il telefono lo permette) */

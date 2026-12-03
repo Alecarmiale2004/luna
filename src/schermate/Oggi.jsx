@@ -51,6 +51,7 @@ import { usePressione } from '../lib/pressione.js'
 import { vibra } from '../lib/tocco.js'
 import { useAdesso } from './allenamentoComune.jsx'
 import { Impostazioni } from './Impostazioni.jsx'
+import { InizioGuida } from './Guida.jsx'
 import { FoglioEsporta } from './Backup.jsx'
 import './oggi.css'
 
@@ -71,6 +72,7 @@ export function Oggi() {
       <div class="sezione">
         <CardLavoro oggi={oggi} />
       </div>
+      <CardAllenamento oggi={oggi} />
       <CardGiornata oggi={oggi} />
       <CardSpesa />
       <PromemoriaBackup />
@@ -173,6 +175,22 @@ function GiornoSettimana({ data, iniziale, lavoro, cambiato, oggi, passato, onAl
       </span>
       <span class="giorno-numero num">{daISO(data).getDate()}</span>
     </button>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Allenamento di oggi: pulsante grande per la modalità guidata
+// ---------------------------------------------------------------------------
+
+function CardAllenamento({ oggi }) {
+  const g = giornataKb(oggi, useDati())
+  if (g.seduta?.stato === 'fatta' || !(g.tipo === 'allenamento' || g.tipo === 'opzionale' || g.seduta)) return null
+  return (
+    <div class="sezione tint-allenamento">
+      <Card>
+        <InizioGuida g={g} oggi={oggi} conTitolo />
+      </Card>
+    </div>
   )
 }
 

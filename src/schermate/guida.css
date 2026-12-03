@@ -1,0 +1,361 @@
+/* Modalità guidata: sfondo nero, testo enorme, colori solo dove servono
+   (verde = Fatto / vai subito, arancione = PAUSA). Leggibile da 1–2 m con il telefono a terra. */
+
+.guida {
+  --g-verde: #30d158;
+  --g-arancione: #ff9f0a;
+  --g-tenue: rgba(255, 255, 255, 0.6);
+  --g-riempi: rgba(255, 255, 255, 0.14);
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  background: #000;
+  color: #fff;
+  font-family: var(--font);
+  padding: var(--safe-top) 16px calc(var(--safe-bottom) + 10px);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.guida button {
+  color: inherit;
+  font: inherit;
+}
+
+/* ---------- Testa: chiudi, tempo totale, Come funziona, avanzamento ---------- */
+.guida-testa {
+  padding-top: 8px;
+}
+.guida-testa-riga {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.guida-tondo {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--g-riempi);
+  font-size: 20px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.guida-totale {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.guida-barra {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--g-riempi);
+  overflow: hidden;
+  margin-top: 12px;
+}
+.guida-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--g-verde);
+  transition: width 0.3s ease;
+}
+.guida-barra.pausa {
+  width: 100%;
+  margin: 4px 0 18px;
+}
+.guida-barra.pausa > span {
+  background: var(--g-arancione);
+  transition: width 0.2s linear;
+}
+.guida-passo {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--g-tenue);
+  text-align: right;
+}
+
+/* ---------- Corpo del passo ---------- */
+.guida-corpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-top: 8px;
+}
+.guida-parte {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--g-tenue);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.guida-nome {
+  margin-top: 14px;
+  font-size: 46px;
+  line-height: 52px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+}
+.guida-quanto {
+  margin-top: 10px;
+  font-size: 36px;
+  line-height: 42px;
+  font-weight: 700;
+}
+.guida-lato {
+  margin-top: 12px;
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: var(--g-riempi);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 800;
+}
+.guida-conto {
+  font-size: 104px;
+  line-height: 112px;
+  font-weight: 800;
+  letter-spacing: -2px;
+}
+.guida-info-riga {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.guida-info {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--g-riempi);
+  font-size: 17px;
+  font-weight: 600;
+}
+.guida-kg {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--g-tenue);
+}
+.guida-consiglio {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--g-riempi);
+  font-size: 17px;
+  line-height: 23px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* In fondo: cosa viene dopo + il pulsante grande */
+.guida-fondo {
+  margin-top: auto;
+  width: 100%;
+  padding-top: 14px;
+}
+.guida-poi {
+  font-size: 21px;
+  line-height: 27px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.guida-poi.subito {
+  color: var(--g-verde);
+}
+.guida-poi.pausa {
+  color: var(--g-arancione);
+  font-weight: 800;
+}
+.guida-poi.fine {
+  color: var(--g-tenue);
+}
+.guida-fatto {
+  width: 100%;
+  min-height: 92px;
+  border-radius: 24px;
+  background: var(--g-verde);
+  color: #000 !important;
+  font-size: 34px !important;
+  font-weight: 800 !important;
+  display: grid;
+  place-items: center;
+}
+.guida-fatto:active,
+.guida-pulsante:active,
+.guida-secondario:active {
+  transform: scale(0.97);
+}
+
+/* ---------- Pausa ---------- */
+.guida-corpo.pausa {
+  justify-content: flex-start;
+}
+.guida-pausa-titolo {
+  margin-top: 6px;
+  font-size: 52px;
+  line-height: 58px;
+  font-weight: 800;
+  color: var(--g-arancione);
+}
+.guida-corpo.pausa .guida-conto {
+  font-size: 128px;
+  line-height: 136px;
+}
+.guida-nota {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+}
+.guida-prossimo {
+  margin-top: 14px;
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--g-tenue);
+}
+.guida-due {
+  display: flex;
+  gap: 12px;
+}
+.guida-pulsante {
+  flex: 1;
+  min-height: 92px;
+  border-radius: 24px;
+  background: var(--g-riempi);
+  font-size: 28px !important;
+  font-weight: 800 !important;
+}
+.guida-pulsante.arancione {
+  background: var(--g-arancione);
+  color: #000 !important;
+}
+
+/* ---------- Piede: indietro, pausa extra ---------- */
+.guida-piede {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+.guida-secondario {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 16px;
+  background: var(--g-riempi);
+  font-size: 19px !important;
+  font-weight: 700 !important;
+}
+.guida-secondario:disabled {
+  opacity: 0.35;
+}
+
+/* "Pausa extra": copre tutto finché non tocco */
+.guida-ferma {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: calc(var(--safe-top) + 20px) 16px calc(var(--safe-bottom) + 20px);
+  background: #000;
+  text-align: center;
+}
+.guida-ferma-titolo {
+  font-size: 56px;
+  font-weight: 800;
+  color: var(--g-arancione);
+}
+.guida-ferma-testo {
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--g-tenue);
+}
+.guida-ferma .guida-fatto {
+  margin-top: 30px;
+}
+
+/* ---------- Fine ---------- */
+.guida-corpo.fine {
+  justify-content: center;
+}
+.guida-corpo.fine .guida-fondo {
+  margin-top: 40px;
+}
+.guida-emoji {
+  font-size: 90px;
+  line-height: 100px;
+}
+
+/* ---------- Pannelli (tecnica, Come funziona) ---------- */
+.guida-pannello {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: #111;
+  padding: calc(var(--safe-top) + 10px) 16px calc(var(--safe-bottom) + 16px);
+}
+.guida-pannello-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.guida-pannello-testa h2 {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 800;
+}
+.guida-pannello-corpo {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 14px;
+  font-size: 21px;
+  line-height: 29px;
+}
+.guida-pannello-corpo p + p {
+  margin-top: 14px;
+}
+.c-tenue {
+  opacity: 0.65;
+}
+
+/* Tabella delle pause (anche nella sezione Training, con i colori del tema) */
+.come-funziona table {
+  width: 100%;
+  margin: 14px 0;
+  border-collapse: collapse;
+  font-size: 0.82em;
+  line-height: 1.35;
+}
+.come-funziona th {
+  text-align: left;
+  font-weight: 700;
+  opacity: 0.65;
+  padding: 6px 6px 6px 0;
+}
+.come-funziona td {
+  padding: 9px 6px 9px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  vertical-align: top;
+}
+.come-funziona tr.attuale td {
+  font-weight: 800;
+  color: var(--g-arancione, var(--orange));
+}
+
+/* Pulsante "▶︎ Inizia allenamento" */
+.inizio-guida-pulsante {
+  margin-top: 12px;
+  min-height: 64px;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+}

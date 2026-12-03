@@ -45,8 +45,7 @@ export function settimanaDi(oggi, inizio = datiCorrenti().impostazioni.inizioKet
 /** Giri per coppia e secondi di recupero della settimana */
 export function regoleSettimana(settimana) {
   if (settimana <= 2) return { giri: 3, recupero: 60, testo: 'Focus on technique' }
-  if (settimana <= 4) return { giri: 4, recupero: 45, testo: '4 rounds, shorter rest' }
-  if (settimana <= 6) return { giri: 4, recupero: 30, testo: '4 rounds, shorter rest' }
+  if (settimana <= 6) return { giri: 4, recupero: 45, testo: '4 rounds, shorter rest' }
   return { giri: 4, recupero: 30, testo: '+2 reps when all 4 rounds feel clean' }
 }
 
@@ -138,12 +137,12 @@ export function rinvia(oggi, rinviato = true) {
 // Seduta di oggi
 // ---------------------------------------------------------------------------
 
-function salva(seduta) {
+export function salva(seduta) {
   modificaStato((s) => ({ ...s, sedute: [...s.sedute.filter((x) => x.id !== seduta.id), seduta] }))
   return scrivi((db) => db.put('sedute', seduta))
 }
 
-const sedutaDaId = (id) => datiCorrenti().sedute.find((s) => s.id === id)
+export const sedutaDaId = (id) => datiCorrenti().sedute.find((s) => s.id === id)
 
 /** Le coppie di un allenamento con giri e ripetizioni di adesso */
 export function coppieDi(lettera, regole) {
@@ -222,11 +221,11 @@ export function cambiaKg(id, esercizio, kg) {
  * tutti i giri fatti con almeno le ripetizioni previste → +2 ripetizioni (fino a 12).
  * Restituisce i messaggi da mostrare ([{ esercizio, testo }]).
  */
-export function terminaSeduta(id) {
+export function terminaSeduta(id, secondi) {
   const s = sedutaDaId(id)
   if (!s) return []
   const fine = new Date()
-  const secondiAttivi = Math.min(3 * 3600, Math.max(0, (fine - Date.parse(s.inizio)) / 1000))
+  const secondiAttivi = Math.min(3 * 3600, Math.max(0, secondi ?? (fine - Date.parse(s.inizio)) / 1000))
   salva({ ...s, stato: 'fatta', fine: fine.toISOString(), secondiAttivi, riposoFine: null })
   const messaggi = []
   if (s.allenamento === 'O' || s.settimana < 7) return messaggi

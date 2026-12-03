@@ -2,9 +2,12 @@
 import { useEffect, useState } from 'preact/hooks'
 import { APP_NAME } from './config.js'
 import { Navigazione } from './navigazione.jsx'
-import { Avvisi, mostraMessaggio } from './components/Avvisi.jsx'
+import { Avvisi, mostraMessaggio, chiediConferma } from './components/Avvisi.jsx'
 import { Sunrise, ShoppingCart, Corsa, BookOpen, RefreshCw } from './components/icone.js'
 import { avvia, erroreSalvataggio } from './db/dati.js'
+import { guidaInSospeso, apriGuida, passiSeduta } from './db/guida.js'
+import { dataISO } from './lib/giornata.js'
+import { Guida } from './schermate/Guida.jsx'
 import { DatiTroppoNuovi } from './db/migrazioni.js'
 import { useSegnale } from './lib/segnale.js'
 import { aggiornamentoPronto, aggiornaApp } from './aggiornamenti.js'
@@ -27,7 +30,10 @@ export function App() {
 
   useEffect(() => {
     avvia()
-      .then(() => setStato('pronto'))
+      .then(() => {
+        setStato('pronto')
+        chiediSeRiprendere()
+      })
       .catch((e) => {
         console.error(e)
         setStato(e instanceof DatiTroppoNuovi ? 'troppoNuovi' : 'errore')
@@ -64,10 +70,27 @@ export function App() {
   return (
     <>
       <Navigazione tabs={TABS} iniziale="oggi" />
+      <Guida />
       <BannerAggiornamento />
       <Avvisi />
     </>
   )
+}
+
+/** Allenamento guidato lasciato a metà (app chiusa): "Riprendi da dove eri?" */
+async function chiediSeRiprendere() {
+  const oggi = dataISO(new Date())
+  const s = guidaInSospeso(oggi)
+  if (!s) return
+  const passi = passiSeduta(s)
+  const p = passi[Math.min(s.guida.passo, passi.length - 1)]
+  const ok = await chiediConferma({
+    titolo: 'Riprendi da dove eri?',
+    testo: `Allenamento ${s.allenamento} · passo ${s.guida.passo + 1} di ${passi.length}: ${p.tipo === 'pausa' ? 'pausa' : `${p.parte} · ${p.nome}`}`,
+    conferma: 'Riprendi',
+    annulla: 'Non ora',
+  })
+  if (ok) apriGuida(oggi)
 }
 
 /** Compare quando è pronta una nuova versione dell'app. */

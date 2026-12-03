@@ -39,6 +39,7 @@ import { bip, mmss, sbloccaAudio, schermoAcceso } from '../lib/suoni.js'
 import { vibra } from '../lib/tocco.js'
 import { useAdesso } from './allenamentoComune.jsx'
 import { Calendario } from './Calendario.jsx'
+import { InizioGuida, ComeFunziona } from './Guida.jsx'
 import { Peso, testoPeso } from './Peso.jsx'
 import './kettlebell.css'
 
@@ -49,6 +50,7 @@ export function Allenamento() {
   const g = useGiornataKb(oggi)
   const { seduta, settimana, regole } = g
   const [info, setInfo] = useState(null) // id dell'esercizio per il foglio "Info"
+  const [regoleAperte, setRegoleAperte] = useState(false)
 
   // Schermo acceso mentre la seduta è in corso
   const inCorso = seduta?.stato === 'in-corso'
@@ -92,11 +94,26 @@ export function Allenamento() {
             freccia
             onClick={() => nav.apri(Calendario)}
           />
+          <Riga
+            icona={Info}
+            coloreIcona="var(--orange)"
+            titolo="Come funziona"
+            sottotitolo="When to rest and when to go straight on"
+            freccia
+            onClick={() => setRegoleAperte(true)}
+          />
           <Riga icona={Scale} coloreIcona="var(--blue)" titolo="Weight" sottotitolo={testoPeso(storicoPeso(giorni))} freccia onClick={() => nav.apri(Peso)} />
         </Lista>
       </Sezione>
 
       <FoglioInfo id={info} onChiudi={() => setInfo(null)} />
+      <Foglio aperto={regoleAperte} onChiudi={() => setRegoleAperte(false)} titolo="Come funziona">
+        <div class="sezione">
+          <Card class="t-body">
+            <ComeFunziona settimana={settimana} giri={KB.allenamenti[g.lettera]?.giri || regole.giri} recupero={regole.recupero} />
+          </Card>
+        </div>
+      </Foglio>
       {seduta && <BarraRiposo seduta={seduta} />}
     </Pagina>
   )
@@ -218,6 +235,7 @@ function CardOggi({ g, oggi }) {
           </div>
         </div>
         {seduta && !fatta && <TempoSeduta seduta={seduta} adesso={adesso} />}
+        <InizioGuida g={g} oggi={oggi} />
       </Card>
     </div>
   )
