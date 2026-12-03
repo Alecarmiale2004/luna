@@ -6,6 +6,14 @@ import { useDati } from '../db/dati.js'
 import { seduteFatte, minutiSeduta } from '../db/allenamento.js'
 import { daISO, formatoGiorno } from '../lib/giornata.js'
 import { INFO_TIPO, nomeTipo } from './allenamentoComune.jsx'
+import { nomeAllenamento } from '../db/kettlebell.js'
+
+/** Riga dello storico: sedute del metodo 4044 e quelle del programma di prima */
+const descrivi = (s) => {
+  if (s.tipo === 'kb') return `${s.allenamento === 'O' ? 'Optional' : s.allenamento} · ${nomeAllenamento(s.allenamento)}`
+  if (s.tipo === 'pausa') return 'Rest'
+  return `${nomeTipo(s.tipo)} · ${new Set(s.registrazioni.filter((r) => !r.saltato).map((r) => r.esercizio)).size} exercises`
+}
 
 const meseDi = (iso) => daISO(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
@@ -31,14 +39,13 @@ export function StoricoAllenamenti() {
         <Sezione key={mese} titolo={mese}>
           <Lista>
             {lista.map((s) => {
-              const fatte = s.registrazioni.filter((r) => !r.saltato)
               return (
                 <Riga
                   key={s.id}
                   icona={INFO_TIPO[s.tipo].icona}
-                  coloreIcona={`var(--c-${s.tipo})`}
+                  coloreIcona={s.tipo === 'kb' ? 'var(--c-allenamento)' : `var(--c-${s.tipo})`}
                   titolo={formatoGiorno(s.data)}
-                  sottotitolo={s.tipo === 'pausa' ? 'Rest' : `${nomeTipo(s.tipo)} · ${new Set(fatte.map((r) => r.esercizio)).size} exercises`}
+                  sottotitolo={descrivi(s)}
                   valore={s.tipo === 'pausa' ? undefined : `${minutiSeduta(s)} min`}
                 />
               )

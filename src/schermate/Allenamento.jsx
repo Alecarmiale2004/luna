@@ -1,260 +1,505 @@
-// Sezione Allenamento: giornata proposta dal ciclo, i tipi di giornata, Progressi, Ritmo e Peso.
-import { useRef, useState } from 'preact/hooks'
+// Sezione Allenamento (metodo 4044 con il kettlebell): cosa fare oggi, da spuntare man mano.
+// Riscaldamento → coppia 1 → coppia 2 → defaticamento, con i giri da toccare, il recupero che
+// parte da solo, il tempo della seduta e "Done" che fa avanzare la sequenza A → B → C → D.
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { Pagina } from '../components/Pagina.jsx'
-import { Card } from '../components/Card.jsx'
-import { Sezione, Lista, Riga } from '../components/Lista.jsx'
+import { Card, CardTesta } from '../components/Card.jsx'
+import { Sezione, Lista, Riga, Stepper } from '../components/Lista.jsx'
+import { Spunta } from '../components/Spunta.jsx'
 import { Foglio } from '../components/Foglio.jsx'
+import { Anello } from '../components/Anello.jsx'
 import { chiediConferma, mostraMessaggio } from '../components/Avvisi.jsx'
-import { Clock, Check, ChartLine, CalendarCheck, Play, TriangleAlert, Scale } from '../components/icone.js'
+import { Info, Check, CalendarCheck, Scale, Bed, Beef, RefreshCw, Trophy, Clock } from '../components/icone.js'
 import { useNav } from '../navigazione.jsx'
-import PROGRAMMA from '../data/programma.json'
+import { useDati, aggiornaImpostazioni, scriviMeta } from '../db/dati.js'
 import {
-  useAllenamento,
-  giornata,
-  esercizio,
-  immagineEsercizio,
-  testoVoce,
+  KB,
+  useGiornataKb,
+  coppieDi,
+  iniziaSeduta,
+  segnaGiro,
+  spunta,
+  cambiaKg,
   terminaSeduta,
-  minutiSeduta,
-  minutiSettimana,
-  seduteFatte,
-  CICLO,
-  TIPI,
-} from '../db/allenamento.js'
-import { useDati } from '../db/dati.js'
-import { useOggi, lunediDi } from '../lib/giornata.js'
-import { INFO_TIPO, nomeTipo, avviaAllenamento, riprendiAllenamento, useSuggerimentoOrario } from './allenamentoComune.jsx'
-import { Progressi } from './Progressi.jsx'
-import { Ritmo } from './Ritmo.jsx'
-import { Peso, testoPeso } from './Peso.jsx'
+  annullaSeduta,
+  rinvia,
+  esercizioKb,
+  tecnicaDi,
+  nomeAllenamento,
+  statoEsercizio,
+  settimanaDiScambio,
+  prontoPer16,
+  passaA16,
+  aggiornaSeduta,
+  prossimoAllenamento,
+} from '../db/kettlebell.js'
 import { storicoPeso } from '../db/giorno.js'
+import { useOggi } from '../lib/giornata.js'
+import { bip, mmss, sbloccaAudio, schermoAcceso } from '../lib/suoni.js'
+import { vibra } from '../lib/tocco.js'
+import { useAdesso } from './allenamentoComune.jsx'
+import { Calendario } from './Calendario.jsx'
+import { Peso, testoPeso } from './Peso.jsx'
+import './kettlebell.css'
 
 export function Allenamento() {
   const nav = useNav()
   const oggi = useOggi()
-  const { sedute, giorni } = useDati()
-  const { tipo, pos, inCorso, fattaOggi, forteIeri, ripetuta } = useAllenamento(oggi)
-  const [aperto, setAperto] = useState(null) // tipo del foglio aperto
-  const suggerimento = useSuggerimentoOrario()
-  const minuti = minutiSettimana(sedute, lunediDi(oggi))
-  const totale = seduteFatte(sedute).filter((s) => s.tipo !== 'pausa').length
+  const { giorni, impostazioni } = useDati()
+  const g = useGiornataKb(oggi)
+  const { seduta, settimana, regole } = g
+  const [info, setInfo] = useState(null) // id dell'esercizio per il foglio "Info"
 
-  const termina = async () => {
-    const ok = await chiediConferma({
-      titolo: 'End the workout?',
-      testo: 'What you’ve done stays saved.',
-      conferma: 'End',
-    })
-    if (ok) {
-      terminaSeduta(inCorso.id)
-      mostraMessaggio('Workout saved')
-    }
-  }
+  // Schermo acceso mentre la seduta è in corso
+  const inCorso = seduta?.stato === 'in-corso'
+  useEffect(() => {
+    schermoAcceso(inCorso)
+    return () => schermoAcceso(false)
+  }, [inCorso])
 
-  const { icona: Icona, tinta } = INFO_TIPO[inCorso?.tipo || tipo]
+  const sopratitolo = impostazioni.inizioKettlebell
+    ? `Week ${settimana} · ${regole.giri} rounds · ${regole.recupero} s rest`
+    : 'Set your start date to begin'
 
   return (
-    <Pagina titolo="Training">
-      {/* ---------- Oggi ---------- */}
-      <div class={`sezione ${tinta}`}>
-        <Card>
-          {inCorso ? (
-            <>
-              <div class="allenamento-oggi">
-                <span class="tipo-icona">
-                  <Icona size={28} />
-                </span>
-                <div>
-                  <p class="t-footnote c-label-2">WORKOUT IN PROGRESS</p>
-                  <p class="titolo">{nomeTipo(inCorso.tipo)}</p>
-                  <p class="t-subheadline c-label-2">
-                    {inCorso.indice} of {inCorso.passi.length} steps done
-                  </p>
-                </div>
-              </div>
-              <div class="riga-azioni" style={{ marginTop: 16 }}>
-                <button class="pulsante grigio" onClick={termina}>
-                  End
-                </button>
-                <button class="pulsante pieno" onClick={() => riprendiAllenamento(inCorso.id)}>
-                  <Play size={18} fill="currentColor" /> Resume
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div class="allenamento-oggi">
-                <span class="tipo-icona">{fattaOggi ? <Check size={28} strokeWidth={3} /> : <Icona size={28} />}</span>
-                <div>
-                  <p class="t-footnote c-label-2">{fattaOggi ? 'DONE TODAY · NEXT' : 'TODAY'}</p>
-                  <p class="titolo">{nomeTipo(tipo)}</p>
-                  <p class="t-subheadline c-label-2">
-                    {fattaOggi
-                      ? fattaOggi.tipo === 'pausa'
-                        ? 'You marked a rest day today'
-                        : `Today: ${nomeTipo(fattaOggi.tipo)}, ${minutiSeduta(fattaOggi)} min`
-                      : `${PROGRAMMA.giornate[tipo].durata}${tipo === 'leggera' ? ' · or Mobility if you’re tired' : ''}`}
-                  </p>
-                </div>
-              </div>
-              <Ciclo pos={pos} />
-              {!fattaOggi && tipo !== 'pausa' && (
-                <p class="suggerimento-orario">
-                  <Clock size={18} color="var(--tint)" />
-                  {suggerimento}
-                </p>
-              )}
-              {forteIeri && !fattaOggi && (
-                <p class="suggerimento-orario">
-                  <TriangleAlert size={18} color="var(--orange)" />
-                  Yesterday you trained the same muscles: today a Light day lets them recover.
-                </p>
-              )}
-              {!fattaOggi && (
-                <button class="pulsante pieno" style={{ marginTop: 16 }} onClick={() => setAperto(tipo)}>
-                  {tipo === 'pausa' ? 'See the rest day' : `Start: ${nomeTipo(tipo)}`}
-                </button>
-              )}
-            </>
-          )}
-        </Card>
-      </div>
+    <Pagina titolo="Training" sopratitolo={sopratitolo}>
+      {!impostazioni.inizioKettlebell && <CardInizio oggi={oggi} />}
+      <Avvisi settimana={settimana} />
+      <CardOggi g={g} oggi={oggi} />
 
-      {/* ---------- I tipi di giornata ---------- */}
-      <Sezione titolo="Day types" piede="You can always pick a different type from the suggested one.">
-        <div class="tipi">
-          {TIPI.map((t) => {
-            const { icona: I, tinta: ti } = INFO_TIPO[t]
-            return (
-              <button key={t} class={`tipo-card ${ti}`} onClick={() => setAperto(t)}>
-                <span class="tipo-icona piccola">
-                  <I size={22} />
-                </span>
-                <span>
-                  <span class="t-headline" style={{ display: 'block' }}>
-                    {nomeTipo(t)}
-                  </span>
-                  <span class="t-subheadline c-label-2">{PROGRAMMA.giornate[t].durata}</span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
+      {(g.tipo === 'allenamento' || g.tipo === 'opzionale' || seduta) && seduta?.stato !== 'fatta' && (
+        <Seduta g={g} oggi={oggi} onInfo={setInfo} />
+      )}
+
+      <Sezione titolo="Your day">
+        <Card class="kb-note">
+          <p class="t-subheadline">
+            <Clock size={16} /> {KB.routine}
+          </p>
+          <p class="t-subheadline" style={{ marginTop: 10 }}>
+            <Beef size={16} /> {KB.nutrizione}
+          </p>
+        </Card>
       </Sezione>
 
       <Sezione>
         <Lista>
           <Riga
-            icona={ChartLine}
-            coloreIcona="var(--c-spinta)"
-            titolo="Progress"
-            sottotitolo="Charts and records for every exercise"
-            freccia
-            onClick={() => nav.apri(Progressi)}
-          />
-          <Riga
             icona={CalendarCheck}
-            coloreIcona="var(--c-leggera)"
-            titolo="Rhythm"
-            sottotitolo={`${minuti} of 150 minutes this week · ${totale} ${totale === 1 ? 'workout' : 'workouts'} in total`}
+            coloreIcona="var(--c-allenamento)"
+            titolo="Calendar"
+            sottotitolo="Days you trained and your streak"
             freccia
-            onClick={() => nav.apri(Ritmo)}
+            onClick={() => nav.apri(Calendario)}
           />
-          <Riga
-            icona={Scale}
-            coloreIcona="var(--blue)"
-            titolo="Weight"
-            sottotitolo={testoPeso(storicoPeso(giorni))}
-            freccia
-            onClick={() => nav.apri(Peso)}
-          />
+          <Riga icona={Scale} coloreIcona="var(--blue)" titolo="Weight" sottotitolo={testoPeso(storicoPeso(giorni))} freccia onClick={() => nav.apri(Peso)} />
         </Lista>
       </Sezione>
 
-      <FoglioGiornata tipo={aperto} ripetuta={ripetuta} oggi={oggi} bloccato={!!inCorso} onChiudi={() => setAperto(null)} />
+      <FoglioInfo id={info} onChiudi={() => setInfo(null)} />
+      {seduta && <BarraRiposo seduta={seduta} />}
     </Pagina>
   )
 }
 
-/** Le 7 tappe del ciclo, con quella di oggi evidenziata */
-function Ciclo({ pos }) {
+// ---------------------------------------------------------------------------
+// Data di inizio, promemoria
+// ---------------------------------------------------------------------------
+
+function CardInizio({ oggi }) {
+  const [data, setData] = useState(oggi)
+  return (
+    <div class="sezione tint-allenamento">
+      <Card>
+        <CardTesta icona={CalendarCheck} titolo="Start date" />
+        <p class="t-body">When do you start the 4044 method? The weeks (rounds, rest, progression) count from this day.</p>
+        <div class="kb-riga" style={{ marginTop: 12 }}>
+          <input type="date" class="campo-ora" value={data} onInput={(e) => e.currentTarget.value && setData(e.currentTarget.value)} />
+          <button class="pulsante piccolo pieno" onClick={() => (vibra(), aggiornaImpostazioni({ inizioKettlebell: data }))}>
+            Save
+          </button>
+        </div>
+      </Card>
+    </div>
+  )
+}
+
+function Avvisi({ settimana }) {
+  const { meta, eserciziMiei } = useDati()
+  const scambio = settimanaDiScambio(settimana) && meta.kbScambioVisto !== settimana
+  const sedici = prontoPer16(eserciziMiei)
   return (
     <>
-      <div class="ciclo" aria-label={`Day ${pos + 1} of ${CICLO.length} in the cycle`}>
-        {CICLO.map((t, i) => (
-          <span
-            key={i}
-            class={`ciclo-passo${i < pos ? ' fatto' : ''}${i === pos ? ' attuale' : ''}`}
-            style={{ '--tint-passo': `var(--c-${t})` }}
-          />
-        ))}
+      {sedici && (
+        <div class="sezione tint-allenamento">
+          <Card>
+            <CardTesta icona={Trophy} titolo="Time for 16 kg" />
+            <p class="t-body">You reached 12 reps on everything. Switch to the 16 kg kettlebell and go back to 8 reps.</p>
+            <button class="pulsante pieno" style={{ marginTop: 12 }} onClick={() => (passaA16(), mostraMessaggio('Now with 16 kg, 8 reps'))}>
+              Switch to 16 kg
+            </button>
+          </Card>
+        </div>
+      )}
+      {scambio && (
+        <div class="sezione tint-blue">
+          <Card>
+            <CardTesta icona={RefreshCw} titolo="Time to swap some exercises" />
+            <p class="t-body">Six weeks done. From the same method you can swap in:</p>
+            <p class="t-subheadline c-label-2" style={{ marginTop: 6 }}>
+              {KB.scambi.join(' · ')}
+            </p>
+            <button class="pulsante grigio" style={{ marginTop: 12 }} onClick={() => scriviMeta('kbScambioVisto', settimana)}>
+              Got it
+            </button>
+          </Card>
+        </div>
+      )}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Oggi: allenamento, riposo, opzionale, rinviato, fatto
+// ---------------------------------------------------------------------------
+
+function CardOggi({ g, oggi }) {
+  const { tipo, lettera, seduta } = g
+  const { sedute } = useDati()
+  const prossimo = prossimoAllenamento(sedute)
+  const adesso = useAdesso(1000)
+  const fatta = seduta?.stato === 'fatta'
+  const minuti = seduta ? Math.floor((fatta ? seduta.secondiAttivi : (adesso - Date.parse(seduta.inizio)) / 1000) / 60) : 0
+
+  if (tipo === 'riposo' || tipo === 'rinviato') {
+    return (
+      <div class="sezione tint-pausa">
+        <Card>
+          <div class="kb-oggi">
+            <span class="kb-lettera riposo">
+              <Bed size={30} />
+            </span>
+            <div>
+              <p class="titolo">{tipo === 'rinviato' ? 'Moved to tomorrow' : 'Rest day'}</p>
+              <p class="t-subheadline c-label-2">
+                {tipo === 'rinviato' ? `${lettera} · ${nomeAllenamento(lettera)} is waiting for tomorrow` : 'A walk or an easy bike ride'}
+              </p>
+            </div>
+          </div>
+          {tipo === 'rinviato' ? (
+            <button class="pulsante grigio" style={{ marginTop: 16 }} onClick={() => rinvia(oggi, false)}>
+              Undo: train today
+            </button>
+          ) : (
+            <button class="pulsante grigio" style={{ marginTop: 16 }} onClick={() => (sbloccaAudio(), iniziaSeduta(lettera, oggi))}>
+              Train anyway: {lettera} · {nomeAllenamento(lettera)}
+            </button>
+          )}
+        </Card>
       </div>
-      <div class="ciclo-legenda">
-        <span>Cycle: day {pos + 1} of {CICLO.length}</span>
-        <span>{CICLO.map((t) => PROGRAMMA.giornate[t].breve).join(' · ')}</span>
+    )
+  }
+
+  return (
+    <div class="sezione tint-allenamento">
+      <Card>
+        <div class="kb-oggi">
+          <span class={`kb-lettera${fatta ? ' fatta' : ''}`}>{fatta ? <Check size={32} strokeWidth={3} /> : lettera === 'O' ? '+' : lettera}</span>
+          <div>
+            <p class="t-footnote c-label-2">{fatta ? 'DONE TODAY' : tipo === 'opzionale' ? 'OPTIONAL TODAY' : 'TODAY'}</p>
+            <p class="titolo">{nomeAllenamento(lettera)}</p>
+            <p class="t-subheadline c-label-2">
+              {fatta
+                ? `${minuti} min · next: ${prossimo} · ${nomeAllenamento(prossimo)}`
+                : tipo === 'opzionale'
+                  ? 'Or rest: it’s up to you'
+                  : 'About 40 minutes'}
+            </p>
+          </div>
+        </div>
+        {seduta && !fatta && <TempoSeduta seduta={seduta} adesso={adesso} />}
+      </Card>
+    </div>
+  )
+}
+
+function TempoSeduta({ seduta, adesso }) {
+  const secondi = (adesso - Date.parse(seduta.inizio)) / 1000
+  const obiettivo = KB.minutiObiettivo * 60
+  return (
+    <div class="kb-tempo">
+      <div class="kb-tempo-barra">
+        <span style={{ width: `${Math.min(100, (secondi / obiettivo) * 100)}%` }} />
+      </div>
+      <p class="t-subheadline c-label-2">
+        <span class="num c-label">{mmss(secondi)}</span> of {KB.minutiObiettivo}:00
+      </p>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// La seduta: riscaldamento, coppie, defaticamento, Done
+// ---------------------------------------------------------------------------
+
+function Seduta({ g, oggi, onInfo }) {
+  const { lettera, seduta, regole, tipo } = g
+  const allenamento = KB.allenamenti[lettera]
+  const coppie = coppieDi(lettera, regole)
+  const fatti = seduta?.fatti || {}
+
+  /** La seduta parte al primo tocco */
+  const conSeduta = (fn) => {
+    sbloccaAudio()
+    vibra()
+    fn(seduta || iniziaSeduta(lettera, oggi))
+  }
+
+  const fine = async () => {
+    if (!seduta) return
+    const mancano = seduta.giriFatti.flat().filter((v) => !v).length
+    if (mancano) {
+      const ok = await chiediConferma({
+        titolo: 'Finish the session?',
+        testo: `${mancano} ${mancano === 1 ? 'round is' : 'rounds are'} not ticked. It still counts as done and the next workout comes up.`,
+        conferma: 'Finish',
+      })
+      if (!ok) return
+    }
+    vibra()
+    const messaggi = terminaSeduta(seduta.id)
+    mostraMessaggio(messaggi.length ? messaggi.map((m) => m.testo).join(' · ') : 'Session done. Great job')
+  }
+
+  const rimanda = async () => {
+    if (seduta && seduta.giriFatti.flat().some(Boolean)) {
+      const ok = await chiediConferma({
+        titolo: 'Move to tomorrow?',
+        testo: 'The rounds you ticked today are removed. Tomorrow the same workout comes up.',
+        conferma: 'Move',
+        distruttiva: true,
+      })
+      if (!ok) return
+    }
+    if (seduta) annullaSeduta(seduta.id)
+    rinvia(oggi)
+    mostraMessaggio(`${lettera} moved to tomorrow`)
+  }
+
+  return (
+    <>
+      {lettera !== 'O' && (
+        <ListaSpunte titolo="Warm-up · 5–7 min" voci={KB.riscaldamento} prefisso="r" fatti={fatti} onSpunta={(k, v) => conSeduta((s) => spunta(s.id, k, v))} />
+      )}
+
+      {coppie.map((c, i) => (
+        <Coppia
+          key={i}
+          indice={i}
+          coppia={c}
+          titolo={coppie.length > 1 ? `Pair ${i + 1}` : `${c.giri} rounds`}
+          seduta={seduta}
+          onGiro={(giro, fatto, ripetizioni) => conSeduta((s) => segnaGiro(s.id, i, giro, fatto, ripetizioni))}
+          onKg={(ex, kg) => conSeduta((s) => cambiaKg(s.id, ex, kg))}
+          onInfo={onInfo}
+        />
+      ))}
+
+      {allenamento.extra && (
+        <ListaSpunte titolo="Then" voci={allenamento.extra} prefisso="x" fatti={fatti} onSpunta={(k, v) => conSeduta((s) => spunta(s.id, k, v))} />
+      )}
+
+      {lettera !== 'O' && (
+        <ListaSpunte titolo="Cool-down · 5 min" voci={KB.defaticamento} prefisso="d" fatti={fatti} onSpunta={(k, v) => conSeduta((s) => spunta(s.id, k, v))} />
+      )}
+
+      <p class="kb-ritmo">Every rep: 2–3 seconds down, 1 second up. Quality over speed.</p>
+
+      <div class="spesa-azioni">
+        <button class="pulsante pieno grande" disabled={!seduta} onClick={fine}>
+          <Check size={22} strokeWidth={3} /> Done
+        </button>
+        {tipo !== 'opzionale' && (
+          <button class="pulsante grigio" style={{ marginTop: 10 }} onClick={rimanda}>
+            Skip · do tomorrow
+          </button>
+        )}
+        {seduta && !seduta.giriFatti.flat().some(Boolean) && (
+          <button class="collegamento" style={{ marginTop: 14 }} onClick={() => annullaSeduta(seduta.id)}>
+            Cancel this session
+          </button>
+        )}
       </div>
     </>
   )
 }
 
-/** Foglio dal basso con il dettaglio di una giornata e il pulsante "Inizia" */
-function FoglioGiornata({ tipo, ripetuta, oggi, bloccato, onChiudi }) {
-  const ultimo = useRef(tipo)
-  if (tipo) ultimo.current = tipo
-  const t = tipo || ultimo.current
-  useDati() // si aggiorna quando cambio serie/ripetizioni dalle Impostazioni
-  if (!t) return <Foglio aperto={false} onChiudi={onChiudi} titolo="" />
-  const g = giornata(t)
-  const { icona: Icona, tinta } = INFO_TIPO[t]
+function ListaSpunte({ titolo, voci, prefisso, fatti, onSpunta }) {
+  return (
+    <Sezione titolo={titolo}>
+      <Lista>
+        {voci.map((v, i) => {
+          const k = `${prefisso}${i}`
+          const fatto = !!fatti[k]
+          return (
+            <button key={k} class={`riga kb-spunta${fatto ? ' fatta' : ''}`} onClick={() => onSpunta(k, !fatto)}>
+              <Spunta attiva={fatto} />
+              <span class="riga-contenuto">
+                <span class="riga-testi">
+                  <span class="riga-titolo">{v.nome}</span>
+                  {v.nota && <span class="riga-sottotitolo">{v.nota}</span>}
+                </span>
+                <span class="riga-valore num">{v.quanto}</span>
+              </span>
+            </button>
+          )
+        })}
+      </Lista>
+    </Sezione>
+  )
+}
 
-  const inizia = () => {
-    onChiudi()
-    avviaAllenamento(t, oggi)
-    if (t === 'pausa') mostraMessaggio('Rest day marked')
-  }
+const testoObiettivo = (id, n) => {
+  const e = esercizioKb(id)
+  return e.secondi ? `${n} s` : `×${n}${e.lato ? ` ${e.lato}` : ''}`
+}
+
+function Coppia({ indice, coppia, titolo, seduta, onGiro, onKg, onInfo }) {
+  const { eserciziMiei } = useDati()
+  const obiettivo = (id) => seduta?.obiettivo?.[id] ?? statoEsercizio(id, eserciziMiei).ripetizioni ?? esercizioKb(id).secondi
+  const [ripetizioni, setRipetizioni] = useState(() => Object.fromEntries(coppia.ids.map((id) => [id, obiettivo(id)])))
+  const giri = seduta?.giriFatti?.[indice] || Array(coppia.giri).fill(false)
+  const fatti = giri.filter(Boolean).length
 
   return (
-    <Foglio aperto={!!tipo} onChiudi={onChiudi} titolo={g.nome} grande>
-      <div class={tinta}>
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 8 }}>
-          <span class="tipo-icona">
-            <Icona size={28} />
-          </span>
-        </div>
-        <p class="foglio-spiegazione" style={{ marginTop: 12 }}>
-          <strong>{g.durata}</strong> · {g.descrizione}
-        </p>
-        {ripetuta(t) && (
-          <p class="avviso-esclusi" style={{ color: 'var(--orange)', background: 'color-mix(in srgb, var(--orange) 12%, transparent)' }}>
-            <TriangleAlert size={18} /> Yesterday you trained the same muscles: they need about 48 hours to recover.
-          </p>
-        )}
-        {g.blocchi.map((b) => (
-          <Sezione key={b.id} titolo={b.nome}>
-            <Lista>
-              {b.voci.map((v, i) => (
-                <div class="riga" key={i}>
-                  <img class="mini-esercizio" src={immagineEsercizio(v.esercizio)} alt="" loading="lazy" />
-                  <span class="riga-contenuto">
-                    <span class="riga-testi">
-                      <span class="riga-titolo">{esercizio(v.esercizio).nome}</span>
-                      {(v.nota || esercizio(v.esercizio).muscoli) && <span class="riga-sottotitolo">{v.nota || esercizio(v.esercizio).muscoli}</span>}
-                    </span>
-                    <span class="riga-valore num" style={{ fontWeight: 600 }}>
-                      {testoVoce(v)}
-                    </span>
+    <Sezione titolo={`${titolo} · ${fatti} of ${giri.length} rounds`}>
+      <Card class="kb-coppia">
+        {coppia.ids.map((id, i) => {
+          const e = esercizioKb(id)
+          const kg = seduta?.kg?.[id] ?? statoEsercizio(id, eserciziMiei).kg
+          const n = ripetizioni[id]
+          return (
+            <div key={id} class="kb-esercizio">
+              <div class="kb-esercizio-testa">
+                <span class="kb-numero">{i + 1}</span>
+                <span class="kb-nome">
+                  <span class="t-headline">{e.nome}</span>
+                  <span class="t-subheadline c-label-2">{testoObiettivo(id, obiettivo(id))}</span>
+                </span>
+                <button class="kb-info" aria-label={`How to do ${e.nome}`} onClick={() => onInfo(id)}>
+                  <Info size={22} />
+                </button>
+              </div>
+              <div class="kb-esercizio-valori">
+                {e.kg ? (
+                  <span class="kb-kg" role="group" aria-label="Kettlebell weight">
+                    {KB.pesi.map((p) => (
+                      <button key={p} class={p === kg ? 'attivo' : ''} onClick={() => onKg(id, p)}>
+                        {p} kg
+                      </button>
+                    ))}
                   </span>
-                </div>
-              ))}
-            </Lista>
-          </Sezione>
-        ))}
-        <div class="foglio-azioni">
-          <button class="pulsante pieno" disabled={bloccato} onClick={inizia}>
-            {t === 'pausa' ? 'Mark a rest day' : bloccato ? 'You already have a workout in progress' : 'Start'}
-          </button>
+                ) : (
+                  <span class="t-subheadline c-label-2">{e.secondi ? 'Hold' : 'Bodyweight'}</span>
+                )}
+                <span class="kb-fatte">
+                  <span class="num">{e.secondi ? `${n} s` : n}</span>
+                  <Stepper
+                    valore={n}
+                    min={e.secondi ? 5 : 1}
+                    max={e.secondi ? 180 : 30}
+                    passo={e.secondi ? 5 : 1}
+                    onChange={(v) => setRipetizioni({ ...ripetizioni, [id]: v })}
+                  />
+                </span>
+              </div>
+            </div>
+          )
+        })}
+        <p class="t-footnote c-label-2 kb-giri-aiuto">Tap a round when you finish both exercises: rest starts by itself.</p>
+        <div class="kb-giri">
+          {giri.map((fatto, g) => (
+            <button
+              key={g}
+              class={`kb-giro${fatto ? ' fatto' : ''}`}
+              aria-label={`Round ${g + 1}${fatto ? ', done' : ''}`}
+              onClick={() => onGiro(g, !fatto, ripetizioni)}
+            >
+              {fatto ? <Check size={24} strokeWidth={3.2} /> : g + 1}
+            </button>
+          ))}
         </div>
+      </Card>
+    </Sezione>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Recupero: parte da solo dopo ogni giro, bip e vibrazione alla fine
+// ---------------------------------------------------------------------------
+
+function BarraRiposo({ seduta }) {
+  const adesso = useAdesso(250)
+  const fine = seduta.riposoFine ? Date.parse(seduta.riposoFine) : 0
+  const restante = (fine - adesso) / 1000
+  const attivo = restante > 0
+  const era = useRef(attivo)
+  useEffect(() => {
+    if (era.current && !attivo && seduta.riposoFine) {
+      bip()
+      vibra()
+    }
+    era.current = attivo
+  }, [attivo])
+  if (!attivo || seduta.stato !== 'in-corso') return null
+  return (
+    <>
+    {/* spazio in fondo alla pagina: la barra non copre "Done" */}
+    <div style={{ height: 96 }} aria-hidden="true" />
+    <div class="kb-riposo tint-allenamento" role="timer" aria-live="off">
+      <Anello valore={restante / seduta.recupero} dimensione={52} spessore={7} etichetta={`${Math.ceil(restante)} seconds of rest`} />
+      <div class="kb-riposo-testi">
+        <span class="t-footnote c-label-2">REST</span>
+        <span class="kb-riposo-tempo num">{mmss(restante)}</span>
       </div>
+      <button class="pulsante piccolo grigio" onClick={() => aggiornaSeduta(seduta.id, { riposoFine: new Date(fine + 15000).toISOString() })}>
+        +15 s
+      </button>
+      <button class="pulsante piccolo pieno" onClick={() => aggiornaSeduta(seduta.id, { riposoFine: null })}>
+        Skip
+      </button>
+    </div>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Info: nota di tecnica
+// ---------------------------------------------------------------------------
+
+function FoglioInfo({ id, onChiudi }) {
+  const ultimo = useRef(id)
+  if (id) ultimo.current = id
+  const mostrato = id || ultimo.current
+  const e = mostrato ? esercizioKb(mostrato) : null
+  return (
+    <Foglio aperto={!!id} onChiudi={onChiudi} titolo={e?.nome || ''}>
+      {e && (
+        <div class="tint-allenamento">
+          <Sezione titolo="Technique">
+            <Card>
+              {tecnicaDi(mostrato).map((t, i) => (
+                <p key={i} class="t-body" style={{ marginTop: i ? 10 : 0 }}>
+                  {t}
+                </p>
+              ))}
+              <p class="t-subheadline c-label-2" style={{ marginTop: 12 }}>
+                Every rep: 2–3 seconds down, 1 second up.
+              </p>
+            </Card>
+          </Sezione>
+        </div>
+      )}
     </Foglio>
   )
 }

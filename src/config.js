@@ -38,6 +38,7 @@ export const IMPOSTAZIONI_PREDEFINITE = {
   lavoro: [null, null, SERA('20:00'), SERA('20:00'), SERA('21:00'), SERA('21:00'), SERA('20:00')],
   blocchi: BLOCCHI_PREDEFINITI,
   obiettivoLetturaMinuti: 30,
+  inizioKettlebell: null, // data di inizio del metodo 4044 ("2026-11-30"): da qui contano le settimane
   dataIelts: '2027-01-14',
   promemoriaBackupGiorni: 14,
 }

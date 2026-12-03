@@ -13,7 +13,7 @@
 import PROGRAMMA from '../data/programma.json'
 import ESERCIZI from '../data/esercizi.json'
 
-export const VERSIONE_DATI = 6
+export const VERSIONE_DATI = 7
 
 // Cibi esclusi predefiniti della versione italiana → inglese (migrazione 2)
 const ESCLUSI_IN_INGLESE = {
@@ -182,6 +182,16 @@ export const MIGRAZIONI = {
         return resto
       })
       .filter((e) => Object.keys(e).length > 1) // solo { id }: non c'è più niente di cambiato
+    return dati
+  },
+
+  // 7 — Metodo 4044 con il kettlebell (versione 3.0.0, dicembre 2026): l'allenamento guidato
+  // del programma di prima non esiste più. Una seduta rimasta a metà viene chiusa così com'è
+  // (conta nello storico se avevo fatto qualcosa, altrimenti sparisce).
+  7: (dati) => {
+    dati.sedute = (dati.sedute || [])
+      .filter((s) => s.tipo === 'kb' || s.stato !== 'in-corso' || (s.registrazioni || []).some((r) => !r.saltato))
+      .map((s) => (s.tipo !== 'kb' && s.stato === 'in-corso' ? { ...s, stato: 'fatta', fine: s.ultimaAttivita || s.inizio, recuperoFine: null, timer: null } : s))
     return dati
   },
 }

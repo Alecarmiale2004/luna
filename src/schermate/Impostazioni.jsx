@@ -21,7 +21,6 @@ import {
   Archive,
   Dumbbell,
 } from '../components/icone.js'
-import { GestioneEsercizi } from './GestioneEsercizi.jsx'
 import { StoricoAllenamenti } from './StoricoAllenamenti.jsx'
 import { OrariLavoro, GiornataTipo } from './MiaGiornata.jsx'
 import { Prodotti } from './Prodotti.jsx'
@@ -67,6 +66,24 @@ export function Impostazioni() {
             valore={`${impostazioni.blocchi.length} blocks`}
             freccia
             onClick={() => nav.apri(GiornataTipo)}
+          />
+        </Lista>
+      </Sezione>
+
+      <Sezione titolo="Training" piede="The weeks of the 4044 method count from this day: rounds, rest and progression change with them.">
+        <Lista>
+          <Riga
+            icona={Dumbbell}
+            coloreIcona="var(--c-allenamento)"
+            titolo="Start date"
+            destra={
+              <input
+                type="date"
+                class="campo-ora"
+                value={impostazioni.inizioKettlebell || ''}
+                onChange={(e) => aggiornaImpostazioni({ inizioKettlebell: e.currentTarget.value || null })}
+              />
+            }
           />
         </Lista>
       </Sezione>
@@ -158,7 +175,6 @@ export function Impostazioni() {
 
       <Sezione titolo="Content">
         <Lista>
-          <Riga icona={Dumbbell} coloreIcona="var(--pink)" titolo="Exercises" freccia onClick={() => nav.apri(GestioneEsercizi)} />
           <Riga
             icona={ShoppingBasket}
             coloreIcona="var(--green)"

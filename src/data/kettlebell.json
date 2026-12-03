@@ -1,0 +1,91 @@
+{
+  "_nota": "Metodo 4044 (dicembre 2026): 40 minuti, 4 esercizi, 4 giri, 1 kettlebell. Sostituisce il programma a corpo libero (programma.json resta solo per lo storico). Le ripetizioni qui sono quelle di partenza: la progressione è in src/db/kettlebell.js.",
+  "ordine": ["A", "B", "C", "D"],
+  "settimana": ["allenamento", "allenamento", "riposo", "allenamento", "allenamento", "opzionale", "riposo"],
+  "opzionaleDallaSettimana": 3,
+  "minutiObiettivo": 40,
+  "pesi": [12, 16],
+  "riscaldamento": [
+    { "nome": "Arm circles", "quanto": "×20" },
+    { "nome": "Bodyweight squats", "quanto": "×10" },
+    { "nome": "Hip hinges", "quanto": "×10", "nota": "Bend forward from the hips, back flat" },
+    { "nome": "Glute bridges", "quanto": "×10" },
+    { "nome": "Kettlebell halos", "quanto": "×5 slow" }
+  ],
+  "defaticamento": [
+    { "nome": "Stretch legs", "quanto": "1 min" },
+    { "nome": "Stretch chest", "quanto": "1 min" },
+    { "nome": "Stretch shoulders", "quanto": "1 min" },
+    { "nome": "Slow breathing", "quanto": "2 min" }
+  ],
+  "allenamenti": {
+    "A": {
+      "nome": "Upper body",
+      "coppie": [
+        ["press", "rematore"],
+        ["push-up-kb", "curl"]
+      ]
+    },
+    "B": {
+      "nome": "Legs & glutes",
+      "coppie": [
+        ["squat-sumo", "rdl"],
+        ["affondi", "ponte-gamba"]
+      ]
+    },
+    "C": {
+      "nome": "Back & shoulders",
+      "coppie": [
+        ["rematore-due", "swing"],
+        ["high-pull", "halo"]
+      ]
+    },
+    "D": {
+      "nome": "Full body & core",
+      "coppie": [
+        ["squat-press", "affondo-tirata"],
+        ["twist", "plank"]
+      ]
+    },
+    "O": {
+      "nome": "Push-up trio + jump rope",
+      "opzionale": true,
+      "giri": 3,
+      "coppie": [["push-up", "push-up-larghi", "push-up-diamante"]],
+      "extra": [{ "nome": "Jump rope", "quanto": "10 min" }]
+    }
+  },
+  "esercizi": {
+    "press": { "nome": "Press", "ripetizioni": 8, "lato": "per arm", "kg": true, "tecnica": "press" },
+    "rematore": { "nome": "Single-arm row", "ripetizioni": 8, "lato": "per arm", "kg": true, "tecnica": "row" },
+    "push-up-kb": { "nome": "Kettlebell push-ups", "ripetizioni": 8, "tecnica": "push-up", "nota": "Hands on the kettlebell handle or next to it." },
+    "curl": { "nome": "Curls", "ripetizioni": 10, "kg": true, "nota": "Elbows still by your sides, no swinging." },
+    "squat-sumo": { "nome": "Sumo squat", "ripetizioni": 10, "kg": true, "nota": "Feet wide, toes out, chest up, bell hanging between your legs." },
+    "rdl": { "nome": "RDL (Romanian deadlift)", "ripetizioni": 10, "kg": true, "tecnica": "hinge" },
+    "affondi": { "nome": "Reverse lunges", "ripetizioni": 8, "lato": "per leg", "kg": true, "tecnica": "lunge" },
+    "ponte-gamba": { "nome": "Bridge leg raise", "ripetizioni": 8, "lato": "per leg", "nota": "Hips up and still, lift one straight leg at a time." },
+    "rematore-due": { "nome": "2-arm row", "ripetizioni": 10, "kg": true, "tecnica": "row" },
+    "swing": { "nome": "Swings", "ripetizioni": 10, "kg": true, "tecnica": "hinge" },
+    "high-pull": { "nome": "High pulls", "ripetizioni": 10, "kg": true, "tecnica": "row", "nota": "Drive with the hips, then pull the elbows high." },
+    "halo": { "nome": "Halo", "ripetizioni": 6, "lato": "each direction", "kg": true, "tecnica": "halo" },
+    "squat-press": { "nome": "Squat & press", "ripetizioni": 8, "kg": true, "tecnica": "press" },
+    "affondo-tirata": { "nome": "Lunge + pull", "ripetizioni": 6, "lato": "per side", "kg": true, "tecnica": "lunge" },
+    "twist": { "nome": "Kettlebell twists", "ripetizioni": 10, "lato": "per side", "kg": true, "nota": "Sit tall, turn from the ribs, move slowly." },
+    "plank": { "nome": "Plank", "secondi": 30, "tecnica": "plank" },
+    "push-up": { "nome": "Push-ups", "ripetizioni": 10, "tecnica": "push-up" },
+    "push-up-larghi": { "nome": "Wide push-ups", "ripetizioni": 10, "tecnica": "push-up" },
+    "push-up-diamante": { "nome": "Diamond push-ups", "ripetizioni": 10, "tecnica": "push-up" }
+  },
+  "tecnica": {
+    "hinge": "The movement comes from the hips, not the back. Back flat, push the hips back like closing a door with your butt. Watch a tutorial before the first time.",
+    "press": "Core tight, don't arch the lower back. With 12 kg, fewer reps are fine at the start.",
+    "row": "Pull with the back (elbow toward the hip), not just the arm.",
+    "lunge": "Front knee over the ankle, torso upright.",
+    "push-up": "Body in one straight line; on knees if needed.",
+    "halo": "Slow circle around the head, elbows close, core tight.",
+    "plank": "Hips in line with shoulders, breathe normally."
+  },
+  "scambi": ["Snatch & Press", "Switch Lunges", "Side Rows", "Kettlebell High Pull Lunge", "Side RDL", "Single Leg Taps", "Plank Swings"],
+  "routine": "08:00 wake up + breakfast → 08:30–10:30 English study → 10:45 training (banana before if hungry) → 11:30 shower → 12:00 lunch with protein → work.",
+  "nutrizione": "Protein at every meal, about 100–120 g/day (eggs, skyr, chicken, fish, legumes). Don’t under-eat: the goal is building muscle. Sleep 7–9 h."
+}

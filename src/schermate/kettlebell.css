@@ -1,0 +1,258 @@
+/* Sezione Allenamento (metodo 4044): tocchi grandi, leggibile anche con le mani sudate */
+
+.kb-oggi {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.kb-oggi .titolo {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: var(--tr-22);
+}
+.kb-lettera {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 34px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--tint);
+}
+.kb-lettera.riposo {
+  background: var(--fill);
+  color: var(--label-2);
+}
+.kb-lettera.fatta {
+  background: var(--green);
+}
+
+.kb-tempo {
+  margin-top: var(--sp-4);
+}
+.kb-tempo-barra {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fill);
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.kb-tempo-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tint);
+}
+
+.kb-riga {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+/* Spunte di riscaldamento e defaticamento: tutta la riga è il pulsante */
+.kb-spunta {
+  width: 100%;
+  text-align: left;
+  min-height: 56px;
+}
+.kb-spunta .spunta {
+  margin-left: -6px;
+}
+.kb-spunta.fatta .riga-titolo {
+  color: var(--label-2);
+}
+
+/* Una coppia: due esercizi + i giri */
+.kb-coppia {
+  padding-bottom: var(--sp-4);
+}
+.kb-esercizio + .kb-esercizio {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: var(--hairline) solid var(--separator);
+}
+.kb-esercizio-testa {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.kb-numero {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tint);
+  background: color-mix(in srgb, var(--tint) 15%, transparent);
+}
+.kb-nome {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.kb-info {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  display: grid;
+  place-items: center;
+  color: var(--tint);
+  border-radius: 50%;
+}
+.kb-info:active {
+  opacity: 0.4;
+}
+.kb-esercizio-valori {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding-left: 40px;
+}
+.kb-kg {
+  display: flex;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fill);
+}
+.kb-kg button {
+  min-height: 34px;
+  padding: 0 12px;
+  white-space: nowrap;
+  border-radius: 7px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--label-2);
+}
+.kb-kg button.attivo {
+  background: var(--tint);
+  color: #fff;
+  font-weight: 700;
+}
+.kb-fatte {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.kb-fatte .num {
+  min-width: 2.6ch;
+  text-align: right;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.kb-giri-aiuto {
+  margin-top: var(--sp-4);
+}
+.kb-giri {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+}
+.kb-giro {
+  flex: 1;
+  height: 60px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--tint);
+  border: 2.5px solid color-mix(in srgb, var(--tint) 55%, transparent);
+  transition: transform var(--dur-fast) var(--ease-ios);
+}
+.kb-giro:active {
+  transform: scale(0.94);
+}
+.kb-giro.fatto {
+  background: var(--tint);
+  border-color: var(--tint);
+  color: #fff;
+}
+
+.kb-ritmo {
+  margin: var(--sp-2) var(--margin) 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-2);
+  text-align: center;
+}
+
+.kb-note p {
+  display: block;
+}
+.kb-note svg {
+  vertical-align: -3px;
+  margin-right: 4px;
+  color: var(--tint);
+}
+
+/* Recupero: barra fissa sopra la tab bar */
+.kb-riposo {
+  position: fixed;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + var(--sp-3));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: 20px;
+  background: var(--bg-card);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+.kb-riposo-testi {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.kb-riposo-tempo {
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 700;
+}
+
+/* Calendario */
+.kb-mese {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px 0;
+  text-align: center;
+}
+.kb-mese-iniziale {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--label-2);
+}
+.kb-mese-giorno {
+  justify-self: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+.kb-mese-giorno.allenato {
+  background: var(--tint);
+  color: #fff;
+  font-weight: 700;
+}
+.kb-mese-giorno.oggi {
+  box-shadow: inset 0 0 0 2px var(--tint);
+}
+.kb-mese-giorno.futuro {
+  color: var(--label-3);
+}

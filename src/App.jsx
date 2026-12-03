@@ -10,7 +10,6 @@ import { useSegnale } from './lib/segnale.js'
 import { aggiornamentoPronto, aggiornaApp } from './aggiornamenti.js'
 import { Oggi } from './schermate/Oggi.jsx'
 import { Allenamento } from './schermate/Allenamento.jsx'
-import { AllenamentoGuidato } from './schermate/Guidato.jsx'
 import { Spesa } from './schermate/Spesa.jsx'
 import { Studio } from './schermate/Studio.jsx'
 
@@ -65,7 +64,6 @@ export function App() {
   return (
     <>
       <Navigazione tabs={TABS} iniziale="oggi" />
-      <AllenamentoGuidato />
       <BannerAggiornamento />
       <Avvisi />
     </>

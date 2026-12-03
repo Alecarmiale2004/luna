@@ -16,6 +16,7 @@ export const INFO_TIPO = {
   leggera: { icona: Footprints, tinta: 'tint-leggera' },
   mobilita: { icona: Feather, tinta: 'tint-mobilita' },
   pausa: { icona: Bed, tinta: 'tint-pausa' },
+  kb: { icona: Dumbbell, tinta: 'tint-allenamento' },
 }
 export const nomeTipo = (tipo) => PROGRAMMA.giornate[tipo]?.nome || tipo
 

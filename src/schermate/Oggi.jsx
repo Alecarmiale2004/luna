@@ -34,8 +34,7 @@ import {
   avviaLettura,
   fermaLettura,
 } from '../db/giorno.js'
-import { proposta } from '../db/allenamento.js'
-import PROGRAMMA from '../data/programma.json'
+import { giornataKb, nomeAllenamento } from '../db/kettlebell.js'
 import {
   useOggi,
   settimanaDi,
@@ -50,7 +49,7 @@ import {
 } from '../lib/giornata.js'
 import { usePressione } from '../lib/pressione.js'
 import { vibra } from '../lib/tocco.js'
-import { useAdesso, nomeTipo } from './allenamentoComune.jsx'
+import { useAdesso } from './allenamentoComune.jsx'
 import { Impostazioni } from './Impostazioni.jsx'
 import { FoglioEsporta } from './Backup.jsx'
 import './oggi.css'
@@ -191,7 +190,7 @@ function CardGiornata({ oggi }) {
   const blocchi = blocchiDelGiorno(oggi, dati)
   // Il blocco in corso solo per la data di oggi (dopo mezzanotte la pagina passa al giorno nuovo)
   const attuale = oggi === dataISO(new Date(adesso)) ? bloccoAttuale(blocchi, new Date(adesso)) : null
-  const allenamento = proposta(dati.sedute, oggi)
+  const allenamento = giornataKb(oggi, dati)
   const obiettivo = dati.impostazioni.obiettivoLetturaMinuti
   const letti = secondiLettura(giorno, adesso)
   const leggendo = !!giorno.lettura?.inizio
@@ -200,7 +199,7 @@ function CardGiornata({ oggi }) {
   const fatto = (b) => {
     if (b.azione === 'inglese') return !!giorno.inglese
     if (b.azione === 'lettura') return !!giorno.fatti?.lettura || letti >= obiettivo * 60
-    if (b.azione === 'allenamento') return !!giorno.fatti?.allenamento || !!allenamento.fattaOggi
+    if (b.azione === 'allenamento') return !!giorno.fatti?.allenamento || allenamento.seduta?.stato === 'fatta'
     return !!giorno.fatti?.[b.id]
   }
   const segna = (b, valore) => (b.azione === 'inglese' ? segnaInglese(oggi, valore) : segnaBlocco(oggi, b.id, valore))
@@ -212,10 +211,12 @@ function CardGiornata({ oggi }) {
       return n ? `${n} ${n === 1 ? 'day' : 'days'} in a row` : 'Start your streak today'
     }
     if (b.azione === 'allenamento') {
-      const { inCorso, fattaOggi, tipo } = allenamento
-      if (inCorso) return `${nomeTipo(inCorso.tipo)} in progress`
-      if (fattaOggi) return fattaOggi.tipo === 'pausa' ? 'Rest day' : `${nomeTipo(fattaOggi.tipo)} done`
-      return tipo === 'pausa' ? 'Rest day' : `${nomeTipo(tipo)} · ${PROGRAMMA.giornate[tipo].durata}`
+      const { seduta, tipo, lettera } = allenamento
+      const nome = `${lettera === 'O' ? 'Optional' : lettera} · ${nomeAllenamento(lettera)}`
+      if (seduta) return seduta.stato === 'fatta' ? `${nome} done` : `${nome} in progress`
+      if (tipo === 'riposo') return 'Rest day · walk or bike'
+      if (tipo === 'rinviato') return 'Moved to tomorrow'
+      return `${nome} · ~40 min`
     }
     return b.nota || ''
   }
